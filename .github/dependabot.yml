@@ -1,0 +1,31 @@
+# Dependabot policy: low-noise.
+#
+# - One combined PR per ecosystem per month (all update types grouped),
+#   capped at 1 open PR per ecosystem — merge or close at leisure.
+# - PRs target the "deps" branch, never main directly; review updates
+#   manually and merge to main only when you choose.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: "/"
+    target-branch: "deps"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      all:
+        update-types: ["major", "minor", "patch"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    target-branch: "deps"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "chore(ci)"
+    groups:
+      all:
+        update-types: ["major", "minor", "patch"]
