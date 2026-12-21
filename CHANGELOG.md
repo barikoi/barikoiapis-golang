@@ -9,6 +9,19 @@ Every change documents itself under a proper `major.minor.patch` heading
 when it lands; `scripts/release.sh` releases whatever version the
 changelog top section names.
 
+## [1.0.7] - 2026-12-21
+
+### Added
+
+- Dependabot configuration (`.github/dependabot.yml`) for `gomod` and
+  `github-actions` with monthly grouped updates targeting the `deps` branch.
+
+### Changed
+
+- Updated `github.com/google/uuid` from `v1.5.0` to `v1.6.0`.
+- Updated `github.com/oapi-codegen/runtime` from `v1.1.1` to `v1.10.0`
+  (and updated `go.mod` Go directive to `1.26.0`).
+
 ## [1.0.6] - 2026-08-23
 
 ### Changed
