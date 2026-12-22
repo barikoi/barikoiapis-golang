@@ -501,46 +501,55 @@ type RouteOptimizationBodyProfile string
 
 // RouteOptimizationSuccess defines model for route_optimization_success.
 type RouteOptimizationSuccess struct {
-	Hints *struct {
-		VisitedNodesAverage *float64 `json:"visited_nodes.average,omitempty"`
-		VisitedNodesSum     *float64 `json:"visited_nodes.sum,omitempty"`
-	} `json:"hints,omitempty"`
-	Info *struct {
-		Copyrights *[]string `json:"copyrights,omitempty"`
-		Took       *float64  `json:"took,omitempty"`
-	} `json:"info,omitempty"`
-	Paths *[]struct {
-		Ascend  *float64                                `json:"ascend,omitempty"`
-		Bbox    *[]float64                              `json:"bbox,omitempty"`
-		Descend *float64                                `json:"descend,omitempty"`
-		Details *RouteOptimizationSuccess_Paths_Details `json:"details,omitempty"`
-
+	Code   *string `json:"code,omitempty"`
+	Routes []struct {
 		// Distance Distance in meters
-		Distance     *float64                  `json:"distance,omitempty"`
-		Instructions *[]map[string]interface{} `json:"instructions,omitempty"`
-		Legs         *[]map[string]interface{} `json:"legs,omitempty"`
+		Distance *float64 `json:"distance,omitempty"`
 
-		// Points Encoded polyline
-		Points           *string `json:"points,omitempty"`
-		PointsEncoded    *bool   `json:"points_encoded,omitempty"`
-		SnappedWaypoints *string `json:"snapped_waypoints,omitempty"`
+		// Duration Duration in seconds
+		Duration *float64 `json:"duration,omitempty"`
 
-		// Time Time in milliseconds
-		Time      *int     `json:"time,omitempty"`
-		Transfers *int     `json:"transfers,omitempty"`
-		Weight    *float64 `json:"weight,omitempty"`
-	} `json:"paths,omitempty"`
+		// Geometry Encoded polyline (string) or GeoJSON LineString (object)
+		Geometry   *RouteOptimizationSuccess_Routes_Geometry    `json:"geometry,omitempty"`
+		Legs       *[]RouteOptimizationSuccess_Routes_Legs_Item `json:"legs,omitempty"`
+		Weight     *float64                                     `json:"weight,omitempty"`
+		WeightName *string                                      `json:"weight_name,omitempty"`
+	} `json:"routes"`
+	Waypoints *[]struct {
+		// Distance Distance from the input point in meters
+		Distance *float64 `json:"distance,omitempty"`
+		Ids      *[]int   `json:"ids,omitempty"`
+
+		// Location [longitude, latitude]
+		Location      *[]float64 `json:"location,omitempty"`
+		Name          *string    `json:"name,omitempty"`
+		TripsIndex    *int       `json:"trips_index,omitempty"`
+		WaypointIndex *int       `json:"waypoint_index,omitempty"`
+	} `json:"waypoints,omitempty"`
 }
 
-// RouteOptimizationSuccessPathsDetails0 defines model for .
-type RouteOptimizationSuccessPathsDetails0 = map[string]interface{}
+// RouteOptimizationSuccessRoutesGeometry0 defines model for .
+type RouteOptimizationSuccessRoutesGeometry0 = string
 
-// RouteOptimizationSuccessPathsDetails1 defines model for .
-type RouteOptimizationSuccessPathsDetails1 = []map[string]interface{}
+// RouteOptimizationSuccessRoutesGeometry1 defines model for .
+type RouteOptimizationSuccessRoutesGeometry1 = map[string]interface{}
 
-// RouteOptimizationSuccess_Paths_Details defines model for RouteOptimizationSuccess.Paths.Details.
-type RouteOptimizationSuccess_Paths_Details struct {
+// RouteOptimizationSuccess_Routes_Geometry Encoded polyline (string) or GeoJSON LineString (object)
+type RouteOptimizationSuccess_Routes_Geometry struct {
 	union json.RawMessage
+}
+
+// RouteOptimizationSuccess_Routes_Legs_Item defines model for RouteOptimizationSuccess.Routes.Legs.Item.
+type RouteOptimizationSuccess_Routes_Legs_Item struct {
+	// Distance Distance in meters
+	Distance *float64 `json:"distance,omitempty"`
+
+	// Duration Duration in seconds
+	Duration             *float64                  `json:"duration,omitempty"`
+	Steps                *[]map[string]interface{} `json:"steps,omitempty"`
+	Summary              *string                   `json:"summary,omitempty"`
+	Weight               *float64                  `json:"weight,omitempty"`
+	AdditionalProperties map[string]interface{}    `json:"-"`
 }
 
 // RouteOverviewSuccess defines model for route_overview_success.
@@ -749,6 +758,134 @@ type CalculateRouteJSONRequestBody = CalculateRouteBody
 
 // GeocodeFormdataRequestBody defines body for Geocode for application/x-www-form-urlencoded ContentType.
 type GeocodeFormdataRequestBody = GeocodeBody
+
+// Getter for additional properties for RouteOptimizationSuccess_Routes_Legs_Item. Returns the specified
+// element and whether it was found
+func (a RouteOptimizationSuccess_Routes_Legs_Item) Get(fieldName string) (value interface{}, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for RouteOptimizationSuccess_Routes_Legs_Item
+func (a *RouteOptimizationSuccess_Routes_Legs_Item) Set(fieldName string, value interface{}) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]interface{})
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for RouteOptimizationSuccess_Routes_Legs_Item to handle AdditionalProperties
+func (a *RouteOptimizationSuccess_Routes_Legs_Item) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := json.Unmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["distance"]; found {
+		err = json.Unmarshal(raw, &a.Distance)
+		if err != nil {
+			return fmt.Errorf("error reading 'distance': %w", err)
+		}
+		delete(object, "distance")
+	}
+
+	if raw, found := object["duration"]; found {
+		err = json.Unmarshal(raw, &a.Duration)
+		if err != nil {
+			return fmt.Errorf("error reading 'duration': %w", err)
+		}
+		delete(object, "duration")
+	}
+
+	if raw, found := object["steps"]; found {
+		err = json.Unmarshal(raw, &a.Steps)
+		if err != nil {
+			return fmt.Errorf("error reading 'steps': %w", err)
+		}
+		delete(object, "steps")
+	}
+
+	if raw, found := object["summary"]; found {
+		err = json.Unmarshal(raw, &a.Summary)
+		if err != nil {
+			return fmt.Errorf("error reading 'summary': %w", err)
+		}
+		delete(object, "summary")
+	}
+
+	if raw, found := object["weight"]; found {
+		err = json.Unmarshal(raw, &a.Weight)
+		if err != nil {
+			return fmt.Errorf("error reading 'weight': %w", err)
+		}
+		delete(object, "weight")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]interface{})
+		for fieldName, fieldBuf := range object {
+			var fieldVal interface{}
+			err := json.Unmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for RouteOptimizationSuccess_Routes_Legs_Item to handle AdditionalProperties
+func (a RouteOptimizationSuccess_Routes_Legs_Item) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Distance != nil {
+		object["distance"], err = json.Marshal(a.Distance)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'distance': %w", err)
+		}
+	}
+
+	if a.Duration != nil {
+		object["duration"], err = json.Marshal(a.Duration)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'duration': %w", err)
+		}
+	}
+
+	if a.Steps != nil {
+		object["steps"], err = json.Marshal(a.Steps)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'steps': %w", err)
+		}
+	}
+
+	if a.Summary != nil {
+		object["summary"], err = json.Marshal(a.Summary)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'summary': %w", err)
+		}
+	}
+
+	if a.Weight != nil {
+		object["weight"], err = json.Marshal(a.Weight)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'weight': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = json.Marshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return json.Marshal(object)
+}
 
 // AsAutocompleteSuccessPlacesLatitude0 returns the union data inside the AutocompleteSuccess_Places_Latitude as a AutocompleteSuccessPlacesLatitude0
 func (t AutocompleteSuccess_Places_Latitude) AsAutocompleteSuccessPlacesLatitude0() (AutocompleteSuccessPlacesLatitude0, error) {
@@ -1370,22 +1507,22 @@ func (t *ReverseGeocodeSuccess_Place_Id) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// AsRouteOptimizationSuccessPathsDetails0 returns the union data inside the RouteOptimizationSuccess_Paths_Details as a RouteOptimizationSuccessPathsDetails0
-func (t RouteOptimizationSuccess_Paths_Details) AsRouteOptimizationSuccessPathsDetails0() (RouteOptimizationSuccessPathsDetails0, error) {
-	var body RouteOptimizationSuccessPathsDetails0
+// AsRouteOptimizationSuccessRoutesGeometry0 returns the union data inside the RouteOptimizationSuccess_Routes_Geometry as a RouteOptimizationSuccessRoutesGeometry0
+func (t RouteOptimizationSuccess_Routes_Geometry) AsRouteOptimizationSuccessRoutesGeometry0() (RouteOptimizationSuccessRoutesGeometry0, error) {
+	var body RouteOptimizationSuccessRoutesGeometry0
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromRouteOptimizationSuccessPathsDetails0 overwrites any union data inside the RouteOptimizationSuccess_Paths_Details as the provided RouteOptimizationSuccessPathsDetails0
-func (t *RouteOptimizationSuccess_Paths_Details) FromRouteOptimizationSuccessPathsDetails0(v RouteOptimizationSuccessPathsDetails0) error {
+// FromRouteOptimizationSuccessRoutesGeometry0 overwrites any union data inside the RouteOptimizationSuccess_Routes_Geometry as the provided RouteOptimizationSuccessRoutesGeometry0
+func (t *RouteOptimizationSuccess_Routes_Geometry) FromRouteOptimizationSuccessRoutesGeometry0(v RouteOptimizationSuccessRoutesGeometry0) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeRouteOptimizationSuccessPathsDetails0 performs a merge with any union data inside the RouteOptimizationSuccess_Paths_Details, using the provided RouteOptimizationSuccessPathsDetails0
-func (t *RouteOptimizationSuccess_Paths_Details) MergeRouteOptimizationSuccessPathsDetails0(v RouteOptimizationSuccessPathsDetails0) error {
+// MergeRouteOptimizationSuccessRoutesGeometry0 performs a merge with any union data inside the RouteOptimizationSuccess_Routes_Geometry, using the provided RouteOptimizationSuccessRoutesGeometry0
+func (t *RouteOptimizationSuccess_Routes_Geometry) MergeRouteOptimizationSuccessRoutesGeometry0(v RouteOptimizationSuccessRoutesGeometry0) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -1396,22 +1533,22 @@ func (t *RouteOptimizationSuccess_Paths_Details) MergeRouteOptimizationSuccessPa
 	return err
 }
 
-// AsRouteOptimizationSuccessPathsDetails1 returns the union data inside the RouteOptimizationSuccess_Paths_Details as a RouteOptimizationSuccessPathsDetails1
-func (t RouteOptimizationSuccess_Paths_Details) AsRouteOptimizationSuccessPathsDetails1() (RouteOptimizationSuccessPathsDetails1, error) {
-	var body RouteOptimizationSuccessPathsDetails1
+// AsRouteOptimizationSuccessRoutesGeometry1 returns the union data inside the RouteOptimizationSuccess_Routes_Geometry as a RouteOptimizationSuccessRoutesGeometry1
+func (t RouteOptimizationSuccess_Routes_Geometry) AsRouteOptimizationSuccessRoutesGeometry1() (RouteOptimizationSuccessRoutesGeometry1, error) {
+	var body RouteOptimizationSuccessRoutesGeometry1
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromRouteOptimizationSuccessPathsDetails1 overwrites any union data inside the RouteOptimizationSuccess_Paths_Details as the provided RouteOptimizationSuccessPathsDetails1
-func (t *RouteOptimizationSuccess_Paths_Details) FromRouteOptimizationSuccessPathsDetails1(v RouteOptimizationSuccessPathsDetails1) error {
+// FromRouteOptimizationSuccessRoutesGeometry1 overwrites any union data inside the RouteOptimizationSuccess_Routes_Geometry as the provided RouteOptimizationSuccessRoutesGeometry1
+func (t *RouteOptimizationSuccess_Routes_Geometry) FromRouteOptimizationSuccessRoutesGeometry1(v RouteOptimizationSuccessRoutesGeometry1) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeRouteOptimizationSuccessPathsDetails1 performs a merge with any union data inside the RouteOptimizationSuccess_Paths_Details, using the provided RouteOptimizationSuccessPathsDetails1
-func (t *RouteOptimizationSuccess_Paths_Details) MergeRouteOptimizationSuccessPathsDetails1(v RouteOptimizationSuccessPathsDetails1) error {
+// MergeRouteOptimizationSuccessRoutesGeometry1 performs a merge with any union data inside the RouteOptimizationSuccess_Routes_Geometry, using the provided RouteOptimizationSuccessRoutesGeometry1
+func (t *RouteOptimizationSuccess_Routes_Geometry) MergeRouteOptimizationSuccessRoutesGeometry1(v RouteOptimizationSuccessRoutesGeometry1) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -1422,12 +1559,12 @@ func (t *RouteOptimizationSuccess_Paths_Details) MergeRouteOptimizationSuccessPa
 	return err
 }
 
-func (t RouteOptimizationSuccess_Paths_Details) MarshalJSON() ([]byte, error) {
+func (t RouteOptimizationSuccess_Routes_Geometry) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
 }
 
-func (t *RouteOptimizationSuccess_Paths_Details) UnmarshalJSON(b []byte) error {
+func (t *RouteOptimizationSuccess_Routes_Geometry) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }

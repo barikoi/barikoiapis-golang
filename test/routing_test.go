@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 
 	barikoi "github.com/barikoi/barikoiapis-golang"
@@ -301,27 +302,16 @@ func TestCalculateRouteValidation(t *testing.T) {
 }
 
 func TestOptimizeRouteSuccess(t *testing.T) {
-	// Optimized routes come back with encoded polyline points
-	// (points_encoded=true) — the same GraphHopper envelope as
-	// CalculateRoute, but with string geometries.
 	const respBody = `{
-		"hints": {"visited_nodes.sum": 50, "visited_nodes.average": 10},
-		"info": {"copyrights": ["GraphHopper"], "took": 0},
-		"paths": [{
+		"code": "Ok",
+		"routes": [{
 			"distance": 1846.266,
 			"weight": 147.083567,
-			"time": 147071,
-			"transfers": 0,
-			"points_encoded": true,
-			"bbox": [0.1, 0.2, 0.3, 0.4],
-			"points": "c{|oCacrfPh@hA~B~ErCcBrGwDBw@rOkGDNyKtEiChAmIxE~@fB_AgB_L~GK[d@Y",
-			"instructions": [{"distance": 0, "sign": 5, "interval": [0], "text": "Waypoint 1", "time": 0, "street_name": null}],
-			"legs": [],
-			"details": {},
-			"ascend": 0,
-			"descend": 0,
-			"snapped_waypoints": "c{|oCacrfP??h@hArGzB|AtBeMC"
-		}]
+			"duration": 147.25,
+			"geometry": "c{|oCacrfPh@hA~B~ErCcBrGwDBw@rOkGDNyKtEiChAmIxE~@fB_AgB_L~GK[d@Y",
+			"legs": [{"summary": "Main Road", "steps": []}]
+		}],
+		"waypoints": [{"location": [90.37368, 23.746086]}]
 	}`
 	var gotBody struct {
 		APIKey      string                       `json:"api_key"`
@@ -370,7 +360,7 @@ func TestOptimizeRouteSuccess(t *testing.T) {
 		t.Errorf("body geo_points = %+v", gotBody.GeoPoints)
 	}
 	if len(resp.Paths) != 1 || resp.Paths[0].Distance != 1846.266 {
-		t.Errorf("paths = %+v", resp.Paths)
+		t.Fatalf("paths = %+v", resp.Paths)
 	}
 	p := resp.Paths[0]
 	if !p.PointsEncoded {
@@ -379,17 +369,76 @@ func TestOptimizeRouteSuccess(t *testing.T) {
 	if p.Points.Polyline == "" || p.Points.GeoJSON != nil {
 		t.Errorf("points = %+v, want encoded polyline string", p.Points)
 	}
-	if p.SnappedWaypoints.Polyline == "" {
-		t.Error("snapped_waypoints = want encoded polyline string")
+	if p.Time != 147250 || p.Weight != 147.083567 {
+		t.Errorf("time/weight = %v/%v", p.Time, p.Weight)
 	}
-	if p.Details == nil {
-		t.Error("details (raw) = nil, want raw JSON (object form)")
+	if len(p.Legs) != 1 || p.Legs[0]["summary"] != "Main Road" {
+		t.Errorf("legs = %+v", p.Legs)
 	}
-	if len(p.Instructions) != 1 || p.Instructions[0].Text != "Waypoint 1" {
-		t.Errorf("instructions = %+v", p.Instructions)
+}
+
+func TestOptimizeRouteLiveResponseShape(t *testing.T) {
+	const body = `{
+		"code":"Ok",
+		"routes":[
+			{"distance":1850.5,"duration":147.25,"weight":150,"geometry":"_p~iF~ps|U",
+			 "legs":[{"distance":1850.5,"summary":"Main Road","steps":[]}]},
+			{"distance":2000,"geometry":{"type":"LineString","coordinates":[[90.4,23.8],[90.3,23.7]]}}
+		],
+		"waypoints":[{"location":[90.4,23.8]}]
+	}`
+	c := offlineClient(t, http.StatusOK, body)
+	resp, err := c.OptimizeRoute(context.Background(), &barikoi.OptimizeRouteRequest{
+		Source:      "23.8,90.4",
+		Destination: "23.7,90.3",
+		GeoPoints:   []barikoi.OptimizeRoutePoint{{ID: 1, Point: "23.75,90.35"}},
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
-	if resp.Hints.VisitedNodesSum != 50 {
-		t.Errorf("hints.visited_nodes.sum = %v, want 50", resp.Hints.VisitedNodesSum)
+	if len(resp.Paths) != 2 {
+		t.Fatalf("got %d paths, want 2", len(resp.Paths))
+	}
+	p := resp.Paths[0]
+	if p.Distance != 1850.5 || p.Time != 147250 || p.Weight != 150 {
+		t.Errorf("distance/time/weight = %v/%v/%v", p.Distance, p.Time, p.Weight)
+	}
+	if !p.PointsEncoded || p.Points.Polyline != "_p~iF~ps|U" {
+		t.Errorf("expected encoded geometry, got %+v", p.Points)
+	}
+	if len(p.Legs) != 1 || p.Legs[0]["summary"] != "Main Road" {
+		t.Errorf("legs = %+v", p.Legs)
+	}
+	p = resp.Paths[1]
+	if p.PointsEncoded || p.Points.GeoJSON == nil || len(p.Points.GeoJSON.Coordinates) != 2 {
+		t.Errorf("expected GeoJSON geometry, got %+v", p.Points)
+	}
+}
+
+func TestOptimizeRouteRequiresRoutes(t *testing.T) {
+	for _, tc := range []struct {
+		name, body string
+		wantError  bool
+	}{
+		{"legacy paths", `{"paths":[{"distance":1850.5}]}`, true},
+		{"null routes", `{"routes":null}`, true},
+		{"empty routes", `{"routes":[]}`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := offlineClient(t, http.StatusOK, tc.body)
+			resp, err := c.OptimizeRoute(context.Background(), &barikoi.OptimizeRouteRequest{
+				Source:      "23.8,90.4",
+				Destination: "23.7,90.3",
+				GeoPoints:   []barikoi.OptimizeRoutePoint{{ID: 1, Point: "23.75,90.35"}},
+			})
+			if tc.wantError {
+				if resp != nil || err == nil || !strings.Contains(err.Error(), "missing routes") {
+					t.Fatalf("got response=%+v, error=%v; want missing routes error", resp, err)
+				}
+			} else if err != nil || resp == nil || len(resp.Paths) != 0 {
+				t.Fatalf("got response=%+v, error=%v; want empty paths", resp, err)
+			}
+		})
 	}
 }
 

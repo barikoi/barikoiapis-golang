@@ -611,6 +611,9 @@ result, err := c.OptimizeRoute(ctx, &barikoi.OptimizeRouteRequest{
 paths := result.Paths // RoutingResponse, same as CalculateRoute
 ```
 
+The SDK maps the live `routes` response into `Paths`, with distance in meters
+and time in milliseconds.
+
 <details>
 <summary>Type Definitions</summary>
 
@@ -774,7 +777,7 @@ make test-integration  # live API tests; needs BARIKOI_API_KEY (or .env)
 make codegen           # regenerate gen/ from openapi/barikoi-api-spec.yaml
 ```
 
-The Makefile runs everything in Docker (`golang:1.22`) when no local Go toolchain is installed. Copy `env.example` to `.env` for integration tests. See [CONTRIBUTING.md](CONTRIBUTING.md) for architecture and workflow.
+The Makefile runs everything in Docker (`golang:1.26`) when no local Go toolchain is installed. Copy `env.example` to `.env` for integration tests. See [CONTRIBUTING.md](CONTRIBUTING.md) for architecture and workflow.
 
 ---
 

@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/barikoi/barikoiapis-golang/gen"
@@ -171,8 +172,8 @@ type RoutePath struct {
 	SnappedWaypoints RouteGeometry      `json:"snapped_waypoints"`
 }
 
-// RoutingResponse is the GraphHopper-format response shared by
-// CalculateRoute and OptimizeRoute.
+// RoutingResponse is the response shared by CalculateRoute and OptimizeRoute.
+// OptimizeRoute normalizes the live API's routes into the GraphHopper-style Paths.
 type RoutingResponse struct {
 	Hints struct {
 		VisitedNodesSum     float64 `json:"visited_nodes.sum"`
@@ -289,7 +290,15 @@ func (c *Client) OptimizeRoute(ctx context.Context, req *OptimizeRouteRequest) (
 	}
 	body.GeoPoints = geoPoints
 
-	var resp RoutingResponse
+	var resp struct {
+		Routes []struct {
+			Distance float64          `json:"distance"`
+			Duration float64          `json:"duration"` // seconds
+			Weight   float64          `json:"weight"`
+			Geometry RouteGeometry    `json:"geometry"`
+			Legs     []map[string]any `json:"legs"`
+		} `json:"routes"`
+	}
 	err := c.do(ctx, func(ctx context.Context) (*http.Response, error) {
 		// The spec declares optimizeRoute's api_key only in the request body;
 		// the TypeScript SDK's generator injects the global apiKey security
@@ -299,7 +308,21 @@ func (c *Client) OptimizeRoute(ctx context.Context, req *OptimizeRouteRequest) (
 	if err != nil {
 		return nil, err
 	}
-	return &resp, nil
+	if resp.Routes == nil {
+		return nil, errors.New("barikoi: optimize route response missing routes")
+	}
+	paths := make([]RoutePath, len(resp.Routes))
+	for i, route := range resp.Routes {
+		paths[i] = RoutePath{
+			Distance:      route.Distance,
+			Time:          route.Duration * 1000, // RoutePath.Time is in milliseconds.
+			Weight:        route.Weight,
+			PointsEncoded: route.Geometry.Polyline != "",
+			Points:        route.Geometry,
+			Legs:          route.Legs,
+		}
+	}
+	return &RoutingResponse{Paths: paths}, nil
 }
 
 // SnapToRoadRequest holds the point to snap to the nearest road.

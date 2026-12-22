@@ -199,10 +199,18 @@ func (c *Client) do(ctx context.Context, call func(ctx context.Context) (*http.R
 }
 
 // wrapTransportError maps cancellation, deadline, and network timeouts to
-// *TimeoutError; other transport errors pass through unchanged.
+// *TimeoutError and removes query parameters from surfaced HTTP errors.
 func wrapTransportError(ctx context.Context, err error) error {
 	if ctx.Err() != nil {
 		return &TimeoutError{Message: fmt.Sprintf("barikoi: request cancelled or timed out: %v", ctx.Err())}
+	}
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		// net/http includes the full request URL in errors. Copy it before
+		// dropping the query (which carries the API key), keeping the cause.
+		safe := *ue
+		safe.URL, _, _ = strings.Cut(ue.URL, "?")
+		err = &safe
 	}
 	var ne net.Error
 	if errors.As(err, &ne) && ne.Timeout() {

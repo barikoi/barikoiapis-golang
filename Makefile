@@ -1,12 +1,12 @@
 # Barikoi Go SDK — developer commands (the equivalent of the TypeScript
 # repo's package.json scripts; see CONTRIBUTING.md).
 #
-# Everything runs inside Docker (golang:1.22) when the local machine has no
+# Everything runs inside Docker (golang:1.26) when the local machine has no
 # Go toolchain, so contributors only need Docker + make. With Go installed,
 # the targets use the local toolchain directly.
 
 GO ?= go
-DOCKER_GO_IMAGE := golang:1.22
+DOCKER_GO_IMAGE := golang:1.26
 
 # Packages whose coverage is measured by `test`/`cover` (the generated
 # client and the example program are excluded, mirroring the TypeScript

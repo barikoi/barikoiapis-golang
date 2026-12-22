@@ -11,16 +11,32 @@ changelog top section names.
 
 ## [1.0.7] - 2026-12-21
 
-### Added
-
-- Dependabot configuration (`.github/dependabot.yml`) for `gomod` and
-  `github-actions` with monthly grouped updates targeting the `deps` branch.
-
 ### Changed
 
-- Updated `github.com/google/uuid` from `v1.5.0` to `v1.6.0`.
-- Updated `github.com/oapi-codegen/runtime` from `v1.1.1` to `v1.10.0`
-  (and updated `go.mod` Go directive to `1.26.0`).
+- Raised the minimum Go version to `1.26.0` and aligned CI and the Docker
+  fallback with Go 1.26.
+- Updated `github.com/google/uuid` from `v1.5.0` to `v1.6.0` and
+  `github.com/oapi-codegen/runtime` from `v1.1.1` to `v1.10.0`.
+- Updated the OptimizeRoute OpenAPI response and regenerated the Go client
+  to match the upstream `routes` and `waypoints` format.
+
+### Fixed
+
+- OptimizeRoute now maps upstream `routes` into the public `Paths` field
+  and rejects legacy `paths`-only responses. CalculateRoute is unchanged.
+- Corrected developer guide commands and documented the CI and CodeQL workflows.
+
+### Security
+
+- Redacted URL query parameters, including the API key, from HTTP transport
+  errors.
+- Made PR checks read-only and limited coverage badge write access to the
+  job that runs on pushes to `main`.
+
+### Removed
+
+- Removed the Dependabot configuration for scheduled version-update PRs.
+  Dependabot alerts are configured separately in GitHub.
 
 ## [1.0.6] - 2026-08-23
 

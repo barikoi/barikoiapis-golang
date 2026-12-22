@@ -1,5 +1,7 @@
 name: CodeQL
 
+# Static analysis only. See CONTRIBUTING.md for live API testing.
+
 on:
   push:
     branches: [main]

@@ -952,69 +952,73 @@ components:
     # Route Optimization Response
     route_optimization_success:
       type: object
+      required: [routes]
       properties:
-        hints:
-          type: object
-          properties:
-            visited_nodes.sum:
-              type: number
-            visited_nodes.average:
-              type: number
-        info:
-          type: object
-          properties:
-            copyrights:
-              type: array
-              items:
-                type: string
-            took:
-              type: number
-        paths:
+        code:
+          type: string
+        routes:
           type: array
           items:
             type: object
             properties:
               distance:
                 type: number
-                description: 'Distance in meters'
-              weight:
+                description: Distance in meters
+              duration:
                 type: number
-              time:
-                type: integer
-                description: 'Time in milliseconds'
-              transfers:
-                type: integer
-              points_encoded:
-                type: boolean
-              bbox:
-                type: array
-                items:
-                  type: number
-                minItems: 4
-                maxItems: 4
-              points:
-                type: string
-                description: 'Encoded polyline'
-              instructions:
-                type: array
-                items:
-                  type: object
+                description: Duration in seconds
+              geometry:
+                oneOf:
+                  - type: string
+                  - type: object
+                description: Encoded polyline (string) or GeoJSON LineString (object)
               legs:
                 type: array
                 items:
                   type: object
-              details:
-                oneOf:
-                  - type: object
-                  - type: array
-                    items:
-                      type: object
-              ascend:
+                  additionalProperties: true
+                  properties:
+                    distance:
+                      type: number
+                      description: Distance in meters
+                    duration:
+                      type: number
+                      description: Duration in seconds
+                    steps:
+                      type: array
+                      items:
+                        type: object
+                    summary:
+                      type: string
+                    weight:
+                      type: number
+              weight:
                 type: number
-              descend:
-                type: number
-              snapped_waypoints:
+              weight_name:
                 type: string
+        waypoints:
+          type: array
+          items:
+            type: object
+            properties:
+              distance:
+                type: number
+                description: Distance from the input point in meters
+              ids:
+                type: array
+                items:
+                  type: integer
+              location:
+                type: array
+                items:
+                  type: number
+                description: '[longitude, latitude]'
+              name:
+                type: string
+              trips_index:
+                type: integer
+              waypoint_index:
+                type: integer
 
     # Detailed Routing Response (GraphHopper format)
     calculate_route_success:

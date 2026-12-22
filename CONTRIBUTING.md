@@ -27,8 +27,8 @@ behavior mirror it where Go allows.
 
 ### Prerequisites
 
-- Go >= 1.22 **or** Docker (the Makefile transparently builds/tests in
-  `golang:1.22` when no local toolchain exists)
+- Go >= 1.26 **or** Docker (the Makefile transparently builds/tests in
+  `golang:1.26` when no local toolchain exists)
 - GNU Make
 - Git
 
@@ -52,9 +52,8 @@ Live API access needs a key from
 cp env.example .env        # then edit .env with your key
 ```
 
-`.env` is gitignored; integration tests and the example read
-`BARIKOI_API_KEY` from the environment or `.env` automatically. **Never
-commit a key.**
+`.env` is gitignored. Integration tests and `make example` accept
+`BARIKOI_API_KEY` from the environment or `.env`. **Never commit a key.**
 
 ### Available commands
 
@@ -74,7 +73,7 @@ commit a key.**
 
 ```
 openapi/
-  barikoi-api-spec.yaml  # Source of truth — copy of the barikoiapis spec
+  barikoi-api-spec.yaml  # Barikoi API contract used for generation
   cfg.yaml               # oapi-codegen config (≈ openapi-ts.config.ts)
 gen/
   gen.go                 # AUTO-GENERATED from the spec — never hand-edit
@@ -85,12 +84,15 @@ client/                  # Hand-written SDK (≈ src/lib/ in barikoiapis)
   geocoding.go           # ReverseGeocode, Autocomplete, Geocode
   search.go              # SearchPlace, PlaceDetails, Nearby, CheckNearby
   routing.go             # RouteOverview, CalculateRoute, OptimizeRoute, SnapToRoad
-  *_test.go              # Unit tests (httptest stubs)
+  *_test.go              # Internal unit tests
+test/
+  *_test.go              # Public SDK unit tests (httptest stubs)
   integration_test.go    # Live API tests; auto-skip without BARIKOI_API_KEY
 barikoi.go               # Public facade — re-exports client/ (≈ src/index.ts)
 examples/basic/          # Runnable program exercising all 11 endpoints
 scripts/
   codegen.sh             # Regeneration + post-generation fixes
+  release.sh             # Maintainer-only release automation
 Makefile                 # Developer commands (≈ package.json scripts)
 ```
 
@@ -146,8 +148,14 @@ absorb this, so every response field is a plain Go value.
 
 ### When to regenerate
 
-Run `make codegen` whenever `openapi/barikoi-api-spec.yaml` changes — new
-endpoint, changed parameter, changed response shape. The script:
+Update `openapi/barikoi-api-spec.yaml` only to reflect a confirmed change
+in the upstream Barikoi API contract, such as a new endpoint, changed
+parameter, or different wire response. SDK-only fixes and compatibility
+mappings do not change the spec. Do not add or retain response formats
+that the upstream API does not support. SDK public field names can still
+normalize the supported wire response.
+
+After updating the spec, run `make codegen`. The script:
 
 1. Runs `oapi-codegen` (pinned v2.4.1, Docker-based by default; set
    `OAPI_CODEGEN=/path/to/oapi-codegen` to use a local binary).
@@ -171,25 +179,42 @@ endpoint, changed parameter, changed response shape. The script:
 ### Unit tests
 
 - **Framework:** the standard `testing` package + `net/http/httptest`.
-- **Location:** `client/*_test.go`, mirroring the source layout.
+- **Location:** `test/*_test.go` for public SDK tests and
+  `client/*_test.go` for internal tests.
 - **Network:** none. Stubs assert the exact wire format (query params, path,
   body, content type), catching codegen and encoding regressions.
 
 ```bash
 make test                                  # full suite
-docker run --rm -v "$PWD":/app -w /app golang:1.22 go test -run TestNearby ./client/   # single test without local Go
+docker run --rm -v "$PWD":/app -w /app golang:1.26 go test -run '^TestNearbySuccess$' ./test/   # single test without local Go
 ```
+
+### GitHub Actions
+
+| Workflow | Runs on | Checks |
+|---|---|---|
+| [CI](.github/workflows/ci.yml) | Pull requests and pushes to `main` | Formatting, vet, race-enabled unit tests, coverage, and golangci-lint. Badge publishing runs only on pushes to `main`. |
+| [CodeQL](.github/workflows/codeql.yml) | Pull requests and pushes to `main` | Static security analysis of Go code. |
+
+Neither workflow runs live API integration tests or requires a Barikoi API key.
 
 ### Integration tests
 
-`client/integration_test.go` hits the **live API**. Tests are named
-`TestIntegration*` and skip automatically when `BARIKOI_API_KEY` is unset
-(≈ the TypeScript `integrationSuite` helper):
+`test/integration_test.go` hits the **live API** at `https://barikoi.xyz`.
+Tests are named `TestIntegration*` and skip automatically without
+`BARIKOI_API_KEY` (from the environment or the local `.env`):
 
 ```bash
 cp env.example .env   # set your key, then:
 make test-integration
 ```
+
+`TestIntegrationOptimizeRoute` calls the endpoint directly, independent of
+the TypeScript SDK. It checks that the live response yields a decoded path
+with positive distance. The SDK requires the live `routes` array and
+maps it into `RoutingResponse.Paths`. A legacy `paths`-only response
+is not supported by OptimizeRoute. CalculateRoute still decodes `paths`,
+which is its own upstream response format.
 
 ### Adding an endpoint
 
@@ -205,13 +230,14 @@ make test-integration
 ## Gotchas
 
 - **`gen/` is generated.** Never hand-edit; edit the spec and regenerate.
-- **oapi-codegen version is pinned (v2.4.1)** for deterministic output and
-  Go 1.22 compatibility (v2.8+ requires Go >= 1.25).
+- **oapi-codegen version is pinned (v2.4.1)** for deterministic output.
+  The generator's Docker image uses Go 1.22; building the SDK requires
+  Go 1.26 or newer.
 - **Unit tests never need a key or network**; keep it that way.
 - **httptest speaks plain http**, so tests construct clients with
   `WithAllowInsecure()`; production base URLs must be https.
-- **Two runtime dependencies** (`oapi-codegen/runtime`, `google/uuid`) come
-  from the generated client; everything else is standard library.
+- **Direct dependencies:** `oapi-codegen/runtime` and `google/uuid`.
+  See `go.mod` for indirect dependencies.
 
 ---
 
@@ -236,19 +262,21 @@ docs: expand code generation section
 
 ## Release Process
 
-1. Verify with a real key:
+Maintainers only. The release script pushes commits and a tag and publishes
+on GitHub. Do not run it as a local check.
+
+1. Verify locally and run the live suite with an approved API key:
    ```bash
    make check && make test-integration
    ```
-2. Add a `## [x.y.z] - YYYY-MM-DD` entry to `CHANGELOG.md`.
-3. Tag and push:
-   ```bash
-   git tag vx.y.z
-   git push origin main --tags
-   ```
-4. Consumers pick the release via the Go module proxy; verify with
-   `go get github.com/barikoi/barikoiapis-golang@vx.y.z` in a fresh project.
-5. Create a GitHub release with the CHANGELOG entry.
+2. Add and commit a `## [x.y.z] - YYYY-MM-DD` entry to `CHANGELOG.md`
+   for a version newer than the latest tag.
+3. On a clean `dev` branch with authenticated Git and GitHub CLI (`gh`),
+   run `./scripts/release.sh`. It checks the build, pushes `dev`, merges
+   it into `main`, pushes the new tag, and publishes the GitHub release.
+4. After publishing, verify that the Go module proxy resolves the new
+   version with `go get github.com/barikoi/barikoiapis-golang@vx.y.z`
+   in a fresh project.
 
 Breaking changes bump the major version, which requires a `/vN` module path
 change (`barikoiapis-golang/v2`) — avoid unless necessary.
