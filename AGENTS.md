@@ -42,8 +42,8 @@ difference beyond the language.
 | `make codegen` | Regenerate `gen/` from the OpenAPI spec |
 | `make example` | Run `examples/basic` against the live API |
 
-The Makefile transparently uses Docker (`golang:1.22`) when no local Go
-toolchain is installed, so these commands work on any machine with Docker.
+The Makefile uses Docker (`golang:1.26`) for Go checks when no local Go
+toolchain is installed. `make codegen` uses its own pinned environment.
 
 ## Architecture (read before touching transport code)
 
@@ -56,8 +56,9 @@ client/                         hand-written SDK (≈ src/lib/ in barikoiapis)
   errors.go                     BarikoiError, ValidationError, TimeoutError
   validation.go                 coordinate/format/enum validation (≈ Zod schemas)
   geocoding.go search.go routing.go   the 11 API methods
-  *_test.go                     unit tests (httptest)
-  integration_test.go           live tests, auto-skip without BARIKOI_API_KEY
+  *_test.go                     internal unit tests
+test/                           public SDK tests (httptest)
+  integration_test.go           live tests, gated by the integration build tag
 barikoi.go                      public facade; re-exports client/ types
 ```
 
@@ -88,8 +89,12 @@ parameter, drop the editor.
 - Unit tests assert the exact wire format (query params, path, body, content
   type) against `httptest` servers — they will catch codegen or encoding
   regressions.
-- Integration tests are named `TestIntegration*` and skip automatically
-  without `BARIKOI_API_KEY`; never make unit tests depend on a key.
+- Integration tests are named `TestIntegration*`, require the `integration`
+  build tag, and skip without `BARIKOI_API_KEY`. Do not make unit tests
+  depend on credentials.
+- Get explicit approval before live API calls, reading credentials, or
+  pushing, tagging, or releasing. Never print or commit credentials.
+- Report which checks ran and which were not run.
 - Adding an endpoint? Follow an existing file: request struct → validation →
   gen params struct → `c.do` with decode type → unit test with stub →
   integration test → facade alias in `barikoi.go` → README section.

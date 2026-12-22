@@ -21,6 +21,13 @@ behavior mirror it where Go allows.
    - Run `make check` before opening a PR.
 3. **Merges:** maintainers merge feature branches into `main`.
 
+### Safe defaults for automation
+
+Use `make check` for local verification. It excludes live integration tests
+even if `.env` is present; a first run may still download Go modules or a Docker
+image. Live API calls and release actions require explicit approval. Report
+which checks ran and which did not. See [AGENTS.md](./AGENTS.md) for agent rules.
+
 ---
 
 ## Development Environment
@@ -198,11 +205,28 @@ docker run --rm -v "$PWD":/app -w /app golang:1.26 go test -run '^TestNearbySucc
 
 Neither workflow runs live API integration tests or requires a Barikoi API key.
 
+### Optional developer checks
+
+These tools are not SDK dependencies. Run the versioned commands below
+from the repository root without adding them to `go.mod` or `go.sum`:
+
+```bash
+go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 .github/workflows/ci.yml .github/workflows/codeql.yml
+go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run
+```
+
+`govulncheck` scans for known Go vulnerabilities, `actionlint` validates
+GitHub Actions workflows, and `golangci-lint` runs the repository's Go lint
+configuration. These checks were run with Go 1.27.5 in Docker. For OpenAPI
+regeneration, `make codegen` uses the separate `oapi-codegen` v2.4.1 pin.
+
 ### Integration tests
 
 `test/integration_test.go` hits the **live API** at `https://barikoi.xyz`.
-Tests are named `TestIntegration*` and skip automatically without
-`BARIKOI_API_KEY` (from the environment or the local `.env`):
+Tests are named `TestIntegration*` and are excluded from ordinary Go test runs
+by the `integration` build tag. `make test-integration` enables the tag; tests
+still skip without `BARIKOI_API_KEY` (from the environment or local `.env`):
 
 ```bash
 cp env.example .env   # set your key, then:

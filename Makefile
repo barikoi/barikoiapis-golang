@@ -42,10 +42,10 @@ test: ## Run unit tests (httptest stubs; no API key or network needed)
 
 test-integration: ## Run live API tests; BARIKOI_API_KEY from env or .env
 	@$(load_env); \
-	$(GO) test -race -v -run Integration ./test/
+	$(GO) test -race -v -tags=integration -run '^TestIntegration' ./test/
 
 cover: ## Unit tests with a coverage report (coverage.out)
-	$(GO) test -race -coverpkg=$(COVERPKGS) -covermode=atomic -coverprofile=coverage.out ./test/ ./client/
+	$(GO) test -count=1 -race -coverpkg=$(COVERPKGS) -covermode=atomic -coverprofile=coverage.out ./test/ ./client/
 	$(GO) tool cover -func=coverage.out | tail -1
 
 fmt: ## Format all Go sources
