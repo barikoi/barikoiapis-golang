@@ -74,3 +74,21 @@ jobs:
       - uses: golangci/golangci-lint-action@v7
         with:
           version: latest
+
+  release:
+    name: Publish release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'barikoi/barikoiapis-golang'
+    needs: [check, golangci-lint]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-main-release
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: ./scripts/release.sh
+        env:
+          GH_TOKEN: ${{ github.token }}

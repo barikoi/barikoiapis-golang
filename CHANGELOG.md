@@ -6,8 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Every change documents itself under a proper `major.minor.patch` heading
-when it lands; `scripts/release.sh` releases whatever version the
-changelog top section names.
+when it lands. After CI passes on `main`, GitHub Actions publishes the top
+changelog version if it is newer than the published stable releases.
 
 ## [1.0.7] - 2026-12-21
 
@@ -19,6 +19,8 @@ changelog top section names.
   `github.com/oapi-codegen/runtime` from `v1.1.1` to `v1.10.0`.
 - Updated the OptimizeRoute OpenAPI response and regenerated the Go client
   to match the upstream `routes` and `waypoints` format.
+- GitHub Actions tags and publishes new changelog versions after CI passes
+  on `main`. Unchanged versions are skipped.
 
 ### Fixed
 

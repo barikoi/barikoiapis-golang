@@ -200,7 +200,7 @@ docker run --rm -v "$PWD":/app -w /app golang:1.26 go test -run '^TestNearbySucc
 
 | Workflow | Runs on | Checks |
 |---|---|---|
-| [CI](.github/workflows/ci.yml) | Pull requests and pushes to `main` | Formatting, vet, race-enabled unit tests, coverage, and golangci-lint. Badge publishing runs only on pushes to `main`. |
+| [CI](.github/workflows/ci.yml) | Pull requests and pushes to `main` | Formatting, vet, race-enabled unit tests, coverage, and golangci-lint. Badge publishing and release checks run only on pushes to `main`. |
 | [CodeQL](.github/workflows/codeql.yml) | Pull requests and pushes to `main` | Static security analysis of Go code. |
 
 Neither workflow runs live API integration tests or requires a Barikoi API key.
@@ -286,18 +286,21 @@ docs: expand code generation section
 
 ## Release Process
 
-Maintainers only. The release script pushes commits and a tag and publishes
-on GitHub. Do not run it as a local check.
+A push to `main` in the official repository starts CI, whether it comes
+from a direct push or a merged PR. Local commits and `git pull` do not start
+releases. Once CI passes, the release job publishes only if the top changelog
+version is newer than every published stable release.
 
-1. Verify locally and run the live suite with an approved API key:
+1. Before publishing, verify locally and run the live suite with an approved
+   API key. CI does not use live credentials:
    ```bash
    make check && make test-integration
    ```
-2. Add and commit a `## [x.y.z] - YYYY-MM-DD` entry to `CHANGELOG.md`
-   for a version newer than the latest tag.
-3. On a clean `dev` branch with authenticated Git and GitHub CLI (`gh`),
-   run `./scripts/release.sh`. It checks the build, pushes `dev`, merges
-   it into `main`, pushes the new tag, and publishes the GitHub release.
+2. Add a `## [x.y.z] - YYYY-MM-DD` entry to `CHANGELOG.md` for the new version.
+   Review the release as part of the PR or before pushing directly to `main`.
+3. After the change lands on `main`, GitHub Actions creates the version tag
+   on the tested commit and publishes the changelog entry. Do not run
+   `scripts/release.sh` locally or create the tag manually.
 4. After publishing, verify that the Go module proxy resolves the new
    version with `go get github.com/barikoi/barikoiapis-golang@vx.y.z`
    in a fresh project.
